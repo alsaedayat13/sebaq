@@ -1,0 +1,10 @@
+{
+  "name": "Remix  سبّاق الامتثال",
+  "description": "منصة وطنية متكاملة لإدارة التراخيص والمستندات الحكومية، حساب الرسوم التقديرية، الرصد الوقائي ومؤشر مخاطر الامتثال، والمساعد الذكي للمنشآت السعودية.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
