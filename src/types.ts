@@ -676,3 +676,33 @@ export interface ProactiveAlertSummary {
   items: ProactiveAlertItem[];
 }
 
+export type NotificationType = 
+  | 'violation' 
+  | 'doc_expiry' 
+  | 'license_expiry' 
+  | 'regulatory_update' 
+  | 'team_action' 
+  | 'system';
+
+export type NotificationPriority = 'urgent' | 'high' | 'normal' | 'info';
+
+export interface InAppNotification {
+  id: string;
+  establishmentId: string;
+  type: NotificationType;
+  priority: NotificationPriority;
+  title: string;
+  message: string;
+  timestamp: string;
+  createdAt: string;
+  isRead: boolean;
+  actionLabel?: string;
+  targetTab?: string;
+  targetEntityId?: string;
+  targetEntityType?: 'violation' | 'license' | 'document' | 'branch' | 'team_member' | 'system';
+  authorityBadge?: string;
+  fineAmount?: number;
+  daysRemaining?: number;
+  metadata?: Record<string, any>;
+}
+

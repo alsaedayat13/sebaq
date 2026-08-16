@@ -25,7 +25,8 @@ import {
   Users,
   TrendingUp
 } from 'lucide-react';
-import { Establishment, UserRole, UserAccount, AuthMode, License, DocumentItem, Branch } from '../types';
+import { Establishment, UserRole, UserAccount, AuthMode, License, DocumentItem, Branch, InAppNotification } from '../types';
+import { InAppNotificationBell } from './InAppNotificationBell';
 import { SmartProactiveNotificationDropdown } from './SmartProactiveNotificationDropdown';
 
 interface TopHeaderProps {
@@ -37,6 +38,13 @@ interface TopHeaderProps {
   licenses?: License[];
   documents?: DocumentItem[];
   branches?: Branch[];
+  notifications?: InAppNotification[];
+  onMarkNotificationAsRead?: (id: string) => void;
+  onMarkAllNotificationsAsRead?: () => void;
+  onDeleteNotification?: (id: string) => void;
+  onClearReadNotifications?: () => void;
+  onAddNotification?: (notification: Omit<InAppNotification, 'id' | 'createdAt'>) => void;
+  onNavigateToTab?: (tab: string, entityId?: string, entityType?: string) => void;
   onOpenMobileSidebar: () => void;
   onOpenCart: () => void;
   onOpenAI: () => void;
@@ -61,6 +69,13 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   licenses = [],
   documents = [],
   branches = [],
+  notifications = [],
+  onMarkNotificationAsRead = () => {},
+  onMarkAllNotificationsAsRead = () => {},
+  onDeleteNotification = () => {},
+  onClearReadNotifications = () => {},
+  onAddNotification = () => {},
+  onNavigateToTab,
   onOpenMobileSidebar,
   onOpenCart,
   onOpenAI,
@@ -146,17 +161,25 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
         {/* Right section in RTL (Left visually): Quick Action Buttons */}
         <div className="flex items-center gap-2 shrink-0">
-          {/* Proactive Alerts Smart Notification Dropdown */}
+          {/* Live In-App Notifications Bell (مخالفات جديدة، انتهاء وثائق وتراخيص، تحديثات نظامية) */}
           {currentRole === 'client' && (
-            <SmartProactiveNotificationDropdown
+            <InAppNotificationBell
               establishment={activeEstablishment}
-              licenses={licenses}
-              documents={documents}
-              branches={branches}
-              onOpenAlertsCenter={onOpenAlertsCenter || (() => {})}
-              onInstantRenewLicense={onInstantRenewLicense || (() => {})}
-              onOpenRenewalProposal={onOpenRenewalProposal}
-              onConsultSpecialist={onConsultSpecialist}
+              notifications={notifications}
+              onMarkAsRead={onMarkNotificationAsRead}
+              onMarkAllAsRead={onMarkAllNotificationsAsRead}
+              onDeleteNotification={onDeleteNotification}
+              onClearReadNotifications={onClearReadNotifications}
+              onAddNotification={onAddNotification}
+              onNavigateToTab={onNavigateToTab}
+              onInstantRenewLicense={(licId) => {
+                const lic = licenses.find(l => l.id === licId);
+                if (lic && onInstantRenewLicense) onInstantRenewLicense(lic);
+              }}
+              onOpenRenewalProposal={(docId) => {
+                const doc = documents.find(d => d.id === docId);
+                if (doc && onOpenRenewalProposal) onOpenRenewalProposal(doc);
+              }}
               showToast={showToast}
             />
           )}

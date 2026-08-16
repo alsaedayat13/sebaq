@@ -43,7 +43,8 @@ import {
   UserAccount,
   AuthMode,
   TeamMember,
-  UserActivityLog
+  UserActivityLog,
+  InAppNotification
 } from './types';
 import { 
   INITIAL_ESTABLISHMENTS, 
@@ -61,11 +62,15 @@ import {
   INITIAL_TEAM_MEMBERS,
   INITIAL_ACTIVITY_LOGS
 } from './data/teamPermissionsData';
+import {
+  INITIAL_IN_APP_NOTIFICATIONS
+} from './data/inAppNotificationsData';
 import { calculateEstablishmentRisk, getRiskLevelBadge, formatSAR } from './utils/complianceEngine';
 
 // Components
 import { Sidebar } from './components/Sidebar';
 import { TopHeader } from './components/TopHeader';
+import { LiveNotificationToastBanner } from './components/LiveNotificationToastBanner';
 import { GoalSelectorModal } from './components/GoalSelectorModal';
 import { ActionCenterToday } from './components/ActionCenterToday';
 import { FeeCalculator } from './components/FeeCalculator';
@@ -121,6 +126,8 @@ export default function App() {
   const [servicesList] = useState<ServiceCatalogItem[]>(SERVICE_CATALOG);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>(INITIAL_TEAM_MEMBERS);
   const [activityLogs, setActivityLogs] = useState<UserActivityLog[]>(INITIAL_ACTIVITY_LOGS);
+  const [notifications, setNotifications] = useState<InAppNotification[]>(INITIAL_IN_APP_NOTIFICATIONS);
+  const [latestIncomingNotification, setLatestIncomingNotification] = useState<InAppNotification | null>(null);
 
   // Navigation and Modals State
   const [activeTab, setActiveTab] = useState<string>('dashboard');
@@ -503,6 +510,46 @@ export default function App() {
     }));
   };
 
+  // In-App Notifications Handlers
+  const handleMarkNotificationAsRead = (id: string) => {
+    setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: !n.isRead } : n));
+  };
+
+  const handleMarkAllNotificationsAsRead = () => {
+    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+    showToast('تم تحديد كافة الإشعارات كمقروءة');
+  };
+
+  const handleDeleteNotification = (id: string) => {
+    setNotifications(prev => prev.filter(n => n.id !== id));
+  };
+
+  const handleClearReadNotifications = () => {
+    const readCount = notifications.filter(n => n.isRead).length;
+    setNotifications(prev => prev.filter(n => !n.isRead));
+    showToast(`تم مسح ${readCount} إشعار مقروء بنجاح.`);
+  };
+
+  const handleAddNotification = (newNotifData: Omit<InAppNotification, 'id' | 'createdAt'>) => {
+    const newNotif: InAppNotification = {
+      ...newNotifData,
+      id: `notif-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+    };
+    setNotifications(prev => [newNotif, ...prev]);
+    setLatestIncomingNotification(newNotif);
+  };
+
+  const handleNavigateFromNotification = (tab: string, entityId?: string, entityType?: string) => {
+    setActiveTab(tab);
+    if (entityType === 'violation' && entityId) {
+      const v = violations.find(item => item.id === entityId);
+      if (v) {
+        setObjectionViolation(v);
+      }
+    }
+  };
+
   if (viewMode === 'landing') {
     return (
       <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-white" dir="rtl">
@@ -544,6 +591,17 @@ export default function App() {
         </div>
       )}
 
+      {/* Live In-App Notification Toast Banner */}
+      <LiveNotificationToastBanner
+        latestNotification={latestIncomingNotification}
+        onClose={() => setLatestIncomingNotification(null)}
+        onAction={(notif) => {
+          if (notif.targetTab) {
+            handleNavigateFromNotification(notif.targetTab, notif.targetEntityId, notif.targetEntityType);
+          }
+        }}
+      />
+
       {/* Main Sidebar Navigation */}
       <Sidebar
         currentRole={currentRole}
@@ -582,6 +640,13 @@ export default function App() {
           licenses={licenses}
           documents={documents}
           branches={branches}
+          notifications={notifications}
+          onMarkNotificationAsRead={handleMarkNotificationAsRead}
+          onMarkAllNotificationsAsRead={handleMarkAllNotificationsAsRead}
+          onDeleteNotification={handleDeleteNotification}
+          onClearReadNotifications={handleClearReadNotifications}
+          onAddNotification={handleAddNotification}
+          onNavigateToTab={handleNavigateFromNotification}
           onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
           onOpenCart={() => setIsCartOpen(true)}
           onOpenAI={() => setIsAIOpen(true)}
